@@ -1,0 +1,8 @@
+# your personal library, config and downloaded PDFs: never commit these
+data/
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec

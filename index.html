@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Research Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e5e7eb;--soft:#eef1f6;--accent:#3b5bdb;--accent-soft:#e7ecfd;
+--green:#2f9e44;--green-soft:#e6f6ea;--amber:#e8590c;--amber-soft:#fff1e6;--red:#c92a2a;--chip:#eef6f0;--chip-ink:#2b6b3f}
+html.dark{--bg:#14161b;--panel:#1c1f26;--ink:#e6e8ee;--mute:#9aa1ad;--line:#2c313b;--soft:#232731;--accent:#7c95ff;--accent-soft:#252c47;
+--green:#51cf66;--green-soft:#1f3326;--amber:#ff922b;--amber-soft:#3a2a1c;--chip:#1f3326;--chip-ink:#8ce99a}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:650;font-size:16px;margin-right:10px}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff;font-style:normal;font-size:15px}
+.btn{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:6px 12px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.sm{padding:3px 9px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{border:0;background:none;padding:7px 12px;border-radius:8px;color:var(--mute);font-weight:500}
+nav button.on{background:var(--accent-soft);color:var(--accent)}
+nav button:hover{color:var(--ink)}
+.stats{display:flex;gap:10px;padding:18px 24px 6px;flex-wrap:wrap;align-items:flex-end}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 16px;min-width:92px;cursor:pointer}
+.stat b{display:block;font-size:24px;font-weight:600;line-height:1.2}
+.stat span{color:var(--mute);font-size:12.5px}
+.stat.green b{color:var(--green)}
+.updated{margin-left:auto;color:var(--mute);font-size:12.5px}
+main{padding:12px 24px 40px}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:18px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;max-height:calc(100vh - 210px);overflow:auto;position:sticky;top:120px}
+.dom{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:pointer;font-weight:550}
+.dom:hover,.th:hover{background:var(--soft)}
+.dom .car{width:12px;color:var(--mute);font-size:10px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--green);flex:none}
+.cnt{margin-left:auto;color:var(--mute);font-size:12px;font-weight:400;white-space:nowrap}
+.cnt .nw{color:var(--green);margin-right:4px}
+.th{display:flex;gap:6px;padding:5px 8px 5px 30px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--mute)}
+.th.on,.dom.on{background:var(--accent-soft);color:var(--accent)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.head h2{margin:0;font-size:17px;font-weight:650}
+.head .n{color:var(--mute);font-size:13px}
+.search{margin-left:auto;border:1px solid var(--line);border-radius:8px;padding:7px 12px;min-width:280px;background:var(--panel)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.filters select,.filters input[type=number]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 8px}
+.filters input[type=number]{width:84px}
+.desc{color:var(--mute);font-size:13px;margin:4px 0 10px}
+table{width:100%;border-collapse:collapse}
+th{font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);text-align:left;font-weight:550;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:var(--soft)}
+.ttl{font-weight:500;cursor:pointer}
+.chips{margin-top:4px;display:flex;gap:5px;flex-wrap:wrap}
+.chip{font-size:11.5px;padding:1px 8px;border-radius:10px;background:var(--chip);color:var(--chip-ink);border:1px solid transparent}
+.chip.mine{background:var(--amber-soft);color:var(--amber)}
+.chip.grey{background:var(--soft);color:var(--mute)}
+.mute{color:var(--mute)}
+.st{border:1px solid var(--line);border-radius:12px;padding:2px 6px;font-size:12px;background:var(--soft)}
+.st.unread{color:var(--mute)} .st.reading{color:var(--amber)} .st.read{color:var(--green)} .st.skip{color:var(--red)}
+.doi{border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-weight:600;font-size:12px}
+.pdfbtn{background:var(--accent);color:#fff;border-color:var(--accent);cursor:pointer}
+.getbtn{background:none;color:var(--mute);cursor:pointer;font-weight:500}
+.getbtn:hover{color:var(--accent);border-color:var(--accent)}
+.pdfdot{color:var(--accent);font-size:12px}
+.yearrow td{background:var(--soft);font-weight:600;padding:6px 8px}
+.bulk{display:none;gap:8px;align-items:center;padding:8px;background:var(--accent-soft);border-radius:8px;margin-bottom:8px}
+.bulk.show{display:flex}
+.drawer{position:fixed;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 30px rgba(0,0,0,.12);padding:22px;overflow:auto;transform:translateX(100%);transition:.2s;z-index:20}
+.drawer.open{transform:none}
+.drawer h3{margin:0 0 6px;font-size:17px}
+.drawer textarea{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h4{margin:0 0 8px;font-size:14px}
+.qcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel)}
+.qcard p{margin:6px 0 0;color:var(--mute);font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gap{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+.gap.closed{opacity:.5}
+.tag{font-size:11px;padding:1px 7px;border-radius:9px;background:var(--soft);color:var(--mute);white-space:nowrap}
+.tag.llm{background:var(--accent-soft);color:var(--accent)} .tag.new{background:var(--green-soft);color:var(--green)}
+.poss{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.chat{max-width:900px}
+.msg{padding:12px 14px;border-radius:10px;margin:10px 0;white-space:pre-wrap}
+.msg.q{background:var(--accent-soft)} .msg.a{background:var(--panel);border:1px solid var(--line)}
+.src{font-size:12.5px;color:var(--mute);margin-top:8px;white-space:normal}
+.src div{margin:3px 0}
+input.txt,textarea.txt,select.txt{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--panel);width:100%}
+label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
+.bars{display:flex;align-items:flex-end;gap:3px;height:160px;padding-top:10px}
+.bars div{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-width:4px;position:relative}
+.bars div:hover{opacity:.8}
+.axis{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;margin-top:4px}
+.hbar{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:13px}
+.hbar .l{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar .b{flex:1;background:var(--soft);border-radius:4px;height:10px}
+.hbar .b i{display:block;height:100%;background:var(--accent);border-radius:4px}
+.hbar .v{width:44px;text-align:right;color:var(--mute)}
+.wiz{position:fixed;inset:0;background:rgba(10,12,18,.55);display:grid;place-items:center;z-index:40;padding:20px}
+.wiz .box{background:var(--panel);border-radius:14px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:26px 28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.wiz h2{margin:0 0 4px;font-size:20px}
+.wiz .step{color:var(--mute);font-size:12.5px;margin-bottom:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;opacity:0;transition:.2s;z-index:30;pointer-events:none}
+.toast.show{opacity:1}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.hidden{display:none!important}
+@media (max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:300px}.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i>▤</i>Research Dashboard</div>
+  <button class="btn" id="refreshBtn" title="Check OpenAlex for new papers and refresh citation counts">↻ Refresh</button>
+  <button class="btn" id="darkBtn" title="Toggle dark mode">☾ Theme</button>
+  <nav id="tabs">
+    <button data-tab="overview">Overview</button>
+    <button data-tab="literature" class="on">Literature</button>
+    <button data-tab="mine">My papers</button>
+    <button data-tab="new">New</button>
+    <button data-tab="assistant">Assistant</button>
+    <button data-tab="possibilities">Possibilities</button>
+    <button data-tab="gaps">Gaps</button>
+    <button data-tab="radar">Radar</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+</header>
+
+<div class="stats" id="stats"></div>
+
+<main>
+  <!-- LITERATURE -->
+  <section id="tab-literature">
+    <div class="layout">
+      <aside id="tree"></aside>
+      <div class="panel">
+        <div class="head">
+          <h2 id="litTitle">All papers</h2><span class="n" id="litCount"></span>
+          <button class="btn sm hidden" id="renameTheme">Rename</button>
+          <input class="search" id="q" placeholder="Search title, author, journal, abstract">
+        </div>
+        <div class="filters">
+          <select id="sort"><option value="year">Sort: year (newest)</option><option value="year_asc">Sort: year (oldest)</option>
+            <option value="cites">Sort: citations</option><option value="title">Sort: title</option><option value="ingested">Sort: recently added</option></select>
+          <select id="status"><option value="">All status</option><option>unread</option><option>reading</option><option>read</option><option>skip</option></select>
+          <select id="approach"><option value="">All approaches</option><option>Experimental</option><option>Modelling</option><option>ML</option><option>LCA/TEA</option><option>Review</option></select>
+          <select id="saved"><option value="">Saved searches…</option></select>
+          <button class="btn sm" id="saveSearch" title="Save the current filters">☆ Save</button>
+          <input type="number" id="ymin" placeholder="From"> <input type="number" id="ymax" placeholder="To">
+          <label class="mute"><input type="checkbox" id="group"> Group by year</label>
+          <label class="mute"><input type="checkbox" id="pdfOnly"> Has PDF</label>
+          <select id="export"><option value="">Export ▾</option><option value="csv">CSV</option><option value="bib">BibTeX</option></select>
+        </div>
+        <div class="desc" id="litDesc"></div>
+        <div class="bulk" id="bulk"><b id="bulkN"></b> selected · Mark as
+          <button class="btn sm" data-bulk="unread">Unread</button><button class="btn sm" data-bulk="reading">Reading</button>
+          <button class="btn sm" data-bulk="read">Read</button><button class="btn sm" data-bulk="skip">Skip</button>
+          <button class="btn sm" data-bulkmine="1">★ Mine</button><button class="btn sm" data-bulkmine="0">☆ Not mine</button><button class="btn sm" id="bulkPdf">Get PDFs</button><button class="btn sm" id="bulkClear">Clear</button></div>
+        <div id="litTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVERVIEW -->
+  <section id="tab-overview" class="hidden">
+    <div class="grid2">
+      <div class="card"><h4>Papers per year</h4><div id="ovYears"></div></div>
+      <div class="card"><h4>Domains</h4><div id="ovDomains"></div></div>
+      <div class="card"><h4>Approaches</h4><div id="ovApproach"></div></div>
+      <div class="card"><h4>Top journals</h4><div id="ovJournals"></div></div>
+      <div class="card"><h4>Reading status</h4><div id="ovStatus"></div></div>
+      <div class="card"><h4>System</h4><div id="ovSystem" class="mute"></div></div>
+    </div>
+  </section>
+
+  <!-- MY PAPERS -->
+  <section id="tab-mine" class="hidden">
+    <div class="panel">
+      <div class="head"><h2>My papers</h2><span class="n" id="mineCount"></span>
+        <button class="btn primary sm" id="addMineBtn" style="margin-left:auto">+ Add my paper</button></div>
+      <div id="mineForm" class="card hidden" style="margin-bottom:12px">
+        <div class="grid2">
+          <div><label class="f">Title *</label><input class="txt" id="mTitle"></div>
+          <div><label class="f">Authors (Last, First; …)</label><input class="txt" id="mAuthors"></div>
+          <div><label class="f">Journal / venue / status</label><input class="txt" id="mJournal" placeholder="e.g. Under review – J. Hazard. Mater."></div>
+          <div class="row"><div style="flex:1"><label class="f">Year</label><input class="txt" id="mYear" type="number"></div>
+            <div style="flex:2"><label class="f">DOI</label><input class="txt" id="mDoi"></div></div>
+        </div>
+        <label class="f">Abstract</label><textarea class="txt" id="mAbs" rows="3"></textarea>
+        <div class="row" style="margin-top:10px"><button class="btn primary" id="mSave">Save</button><button class="btn" id="mCancel">Cancel</button></div>
+      </div>
+      <div id="mineTable"></div>
+    </div>
+  </section>
+
+  <!-- NEW -->
+  <section id="tab-new" class="hidden">
+    <div class="grid2" style="align-items:start">
+      <div class="panel">
+        <div class="head"><h2>Review queue</h2><span class="n" id="queueCount"></span>
+          <div style="margin-left:auto" class="row"><button class="btn sm" id="acceptAll">Accept all</button><button class="btn sm" id="rejectAll">Reject all</button></div></div>
+        <div class="desc">New papers found by the Radar. Accept to add one to your library (it's filed under the closest theme), or reject it.</div>
+        <div id="queueList"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><h2>Added this week</h2><span class="n" id="weekCount"></span></div>
+        <div id="weekTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ASSISTANT -->
+  <section id="tab-assistant" class="hidden">
+    <div class="panel chat">
+      <div class="head"><h2>Assistant</h2><span class="n" id="llmBadge"></span></div>
+      <div class="desc">Ask questions across your library. It retrieves the most relevant abstracts and answers with [n] citations.</div>
+      <div class="row"><select class="txt" id="askScope" style="max-width:320px"><option value="">Whole library</option></select></div>
+      <div id="chatLog"></div>
+      <div class="row" style="margin-top:10px"><textarea class="txt" id="askQ" rows="2" placeholder="Ask anything about your papers, e.g. Which methods report the highest yield, and under what conditions?" style="flex:1"></textarea>
+        <button class="btn primary" id="askBtn">Ask</button></div>
+    </div>
+  </section>
+
+  <!-- POSSIBILITIES -->
+  <section id="tab-possibilities" class="hidden">
+    <div class="head"><h2>Possibilities</h2><span class="n" id="possCount"></span>
+      <div class="row" style="margin-left:auto"><select class="txt" id="possTheme" style="width:auto"></select>
+      <button class="btn primary sm" id="genPoss">Generate for theme</button></div></div>
+    <div class="desc">Project ideas for each theme. Rule-based ideas come from gaps in approach coverage; LLM ideas use your research focus (Settings). ★ keeps an idea when you regenerate.</div>
+    <div class="poss" id="possList"></div>
+  </section>
+
+  <!-- GAPS -->
+  <section id="tab-gaps" class="hidden">
+    <div class="panel">
+      <div class="head"><h2>Research gaps</h2><span class="n" id="gapCount"></span>
+        <div class="row" style="margin-left:auto">
+          <select class="txt" id="gapFilter" style="width:auto"><option value="open">Open</option><option value="closed">Closed</option><option value="">All</option></select>
+          <select class="txt" id="gapTheme" style="width:auto"></select>
+          <button class="btn sm" id="genGap">Generate for theme</button>
+          <button class="btn primary sm" id="genAll">Generate for all themes</button></div></div>
+      <div class="desc">"New papers" means papers added to that theme since the gap was written. Check whether they close it.</div>
+      <div class="row" style="margin-bottom:10px"><input class="txt" id="newGap" placeholder="Write your own gap for the selected theme…" style="flex:1"><button class="btn" id="addGap">Add</button></div>
+      <div id="gapList"></div>
+    </div>
+  </section>
+
+  <!-- RADAR -->
+  <section id="tab-radar" class="hidden">
+    <div class="grid2" style="align-items:start">
+      <div class="panel">
+        <div class="head"><h2>Radar queries</h2></div>
+        <div class="desc">Searched on OpenAlex for papers published in the last <span id="lookback">30</span> days. Runs automatically once a day while the app is open.</div>
+        <div class="row" style="margin-bottom:10px"><input class="txt" id="newQuery" placeholder="Add a search topic, e.g. 'perovskite solar cell stability'" style="flex:1"><button class="btn" id="addQuery">Add</button></div>
+        <div id="queryList"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><h2>Run</h2></div>
+        <div id="radarInfo" class="mute"></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="runRadar">Run radar now</button>
+          <button class="btn" id="runCites">Refresh citation counts</button></div>
+        <pre id="radarOut" class="mute" style="white-space:pre-wrap;font-size:12.5px"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-settings" class="hidden">
+    <div class="grid2" style="align-items:start">
+      <div class="panel">
+        <div class="head"><h2>Import from Zotero</h2></div>
+        <div class="desc">In Zotero, right-click your collection → <b>Export Collection…</b> → choose <b>CSV</b>, <b>RIS</b> or <b>BibTeX</b> (tick "Export Notes" off). Duplicates are matched by DOI and title. Scopus and Web of Science exports also work.</div>
+        <input type="file" id="importFile" accept=".csv,.ris,.bib,.bibtex,.txt" multiple>
+        <div class="row" style="margin-top:8px"><label class="mute"><input type="checkbox" id="importMine"> These are my own papers</label>
+          <label class="mute"><input type="checkbox" id="importRebuild"> Re-cluster themes after import</label></div>
+        <button class="btn primary" id="importBtn" style="margin-top:10px">Import</button>
+        <pre id="importOut" class="mute" style="white-space:pre-wrap;font-size:12.5px"></pre>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+        <div class="head"><h2>Themes</h2></div>
+        <div class="desc">Papers are clustered by text similarity into domains and themes. Leave the domain count at 0 for automatic.</div>
+        <div class="row"><label class="mute">Domains</label><input class="txt" type="number" id="nDomains" style="width:90px" min="0" max="30">
+          <button class="btn" id="rebuildBtn">Re-cluster now</button><button class="btn" id="llmNameBtn">Name themes with LLM</button></div>
+        <pre id="rebuildOut" class="mute" style="white-space:pre-wrap;font-size:12.5px"></pre>
+        <hr style="border:0;border-top:1px solid var(--line);margin:16px 0">
+        <div class="head"><h2>PDF folders</h2><span class="n" id="pdfCount"></span></div>
+        <div class="desc">Folders on this computer that hold your paper PDFs, one per line. Subfolders are included. Each PDF is matched to its paper by DOI or title, gets an <b>Open PDF</b> link, and its full text becomes searchable in the Assistant.<br>
+          Zotero keeps its PDFs in <code>C:\Users\&lt;you&gt;\Zotero\storage</code> (Zotero → Settings → Advanced → Files and Folders → Data Directory).</div>
+        <textarea class="txt" id="pdfFolders" rows="3" placeholder="e.g. C:\Users\yourname\Zotero\storage&#10;D:\Papers"></textarea>
+        <div class="row" style="margin-top:8px"><label class="mute"><input type="checkbox" id="pdfAdd"> Add PDFs that match no paper as new papers</label></div>
+        <button class="btn primary" id="pdfScan" style="margin-top:10px">Scan PDFs</button>
+        <button class="btn" id="pdfFetchAll" style="margin-top:10px" title="Download free open-access copies for papers that have a DOI but no PDF">Get open-access PDFs for papers without one</button>
+        <div class="row" style="margin-top:12px">
+          <div style="flex:1"><label class="f">Open PDFs in</label><select class="txt" id="prefMode"><option value="browser">Browser tab</option><option value="app">My default PDF app</option></select></div>
+          <div style="flex:1"><label class="f">Clicking a paper title</label><select class="txt" id="prefTitle"><option value="pdf">Opens its PDF (if it has one)</option><option value="details">Shows details & notes</option></select></div>
+        </div>
+        <div id="pdfOut" class="mute" style="white-space:pre-wrap;font-size:12.5px;margin-top:8px"></div>
+      </div>
+      <div class="panel">
+        <div class="head"><h2>LLM & research focus</h2><span class="n" id="llmState"></span></div>
+        <label class="f">Provider</label>
+        <select class="txt" id="provider"><option value="none">None (rule-based only)</option><option value="ollama">Ollama (local, free)</option><option value="anthropic">Anthropic API</option></select>
+        <div id="ollamaBox"><label class="f">Ollama URL</label><input class="txt" id="ollamaUrl">
+          <label class="f">Ollama model</label><input class="txt" id="ollamaModel" placeholder="llama3.1:8b, qwen2.5:7b, mistral…"></div>
+        <div id="anthBox"><label class="f">Anthropic model (key is read from ANTHROPIC_API_KEY)</label><input class="txt" id="anthModel"></div>
+        <label class="f">Your research focus (used for gaps and possibilities)</label><textarea class="txt" id="focus" rows="4"></textarea>
+        <label class="f">Email for OpenAlex (optional; gets you faster, more reliable access)</label><input class="txt" id="mailto">
+        <div class="row"><div style="flex:1"><label class="f">Radar look-back (days)</label><input class="txt" type="number" id="lookbackIn"></div>
+          <div style="flex:1"><label class="f">Auto-run radar every (hours, 0 = off)</label><input class="txt" type="number" id="autoHrs"></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn primary" id="saveCfg">Save settings</button><button class="btn" id="rerunSetup">Run first-time setup again</button></div>
+        <div class="desc" id="dbPath" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="wiz hidden" id="wiz"><div class="box">
+  <h2>Welcome to your Research Dashboard</h2>
+  <div class="step">A one-minute setup. Everything stays on this computer, and you can change all of it later in Settings.</div>
+  <label class="f">Your research field</label>
+  <input class="txt" id="wField" placeholder="e.g. Environmental engineering, Materials science, Neuroscience">
+  <label class="f">Your research focus: a sentence or two. It shapes the suggested gaps and project ideas.</label>
+  <textarea class="txt" id="wFocus" rows="3" placeholder="e.g. Recovering metals from e-waste with microbes; machine-learning models of leaching; life-cycle assessment"></textarea>
+  <label class="f">Topics to watch for new papers, one per line (searched on OpenAlex every day)</label>
+  <textarea class="txt" id="wTopics" rows="4" placeholder="e.g.&#10;bioleaching printed circuit boards&#10;e-waste copper recovery&#10;life cycle assessment e-waste"></textarea>
+  <label class="f">Folders with your paper PDFs, one per line (optional)</label>
+  <textarea class="txt" id="wPdf" rows="2" placeholder="e.g. C:\Users\yourname\Zotero\storage"></textarea>
+  <div class="row"><div style="flex:1"><label class="f">Email (optional; OpenAlex responds faster and more reliably to requests that include one)</label><input class="txt" id="wEmail" placeholder="you@university.edu"></div>
+    <div style="flex:1"><label class="f">AI assistant</label><select class="txt" id="wLlm"><option value="none">Not now (works without it)</option><option value="ollama">Ollama: free, runs on this computer</option><option value="anthropic">Anthropic API key</option></select></div></div>
+  <div class="row" style="margin-top:18px;justify-content:space-between"><span class="mute" style="font-size:12.5px">Next: import your library from Zotero, Mendeley, Scopus or Web of Science.</span>
+    <button class="btn primary" id="wGo">Save and continue →</button></div>
+</div></div>
+<div class="drawer" id="drawer"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k)) ?? d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+async function api(path, method='GET', body){
+  const r = await fetch(path, {method, headers: body ? {'Content-Type':'application/json'} : {}, body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json(); if (j && j.error) { toast(j.error); throw new Error(j.error); } return j;
+}
+function toast(m){ const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+function shortAuthors(a){ if(!a) return ''; const parts=a.split(';').map(s=>s.trim()).filter(Boolean); let first=parts[0]; first = first.includes(',') ? first.split(',')[0] : first.split(' ').slice(-1)[0]; return parts.length>1 ? first+' et al.' : first; }
+
+const S = { tab:'literature', theme:null, domain:null, themeObj:null, open: store.get('rd_open', {}), sel:new Set(), tree:null, stats:null };
+
+/* ---------- theme ---------- */
+if (store.get('rd_dark', false)) document.documentElement.classList.add('dark');
+$('#darkBtn').onclick = () => { const d = document.documentElement.classList.toggle('dark'); store.set('rd_dark', d); };
+
+/* ---------- tabs ---------- */
+$('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
+function showTab(t){
+  S.tab = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
+  ({literature:loadPapers, overview:loadOverview, mine:loadMine, new:loadNew, assistant:loadAssistant,
+    possibilities:loadPoss, gaps:loadGaps, radar:loadRadar, settings:loadSettings})[t]?.();
+  location.hash = t;
+}
+
+/* ---------- stats ---------- */
+async function loadStats(){
+  const s = S.stats = await api('/api/stats');
+  const cards = [[s.papers,'papers','literature'],[s.themes,'themes','literature'],[s.queue,'in queue','new'],[s.new_week,'new this week','new',1],
+    [s.mine,'my papers','mine'],[s.with_pdf,'with PDF','literature'],[s.possibilities,'possibilities','possibilities'],[s.open_gaps,`open gaps · ${s.gaps_with_new} with new papers`,'gaps']];
+  document.title = s.field ? `Research Dashboard · ${s.field}` : 'Research Dashboard';
+  $('#stats').innerHTML = cards.map(([v,l,t,g]) => `<div class="stat ${g?'green':''}" data-go="${t}"><b>${v}</b><span>${l}</span></div>`).join('') +
+    `<div class="updated">updated ${esc(s.updated)}</div>`;
+}
+$('#stats').onclick = e => { const c = e.target.closest('[data-go]'); if (c) showTab(c.dataset.go); };
+
+/* ---------- tree ---------- */
+async function loadTree(){
+  S.tree = await api('/api/tree');
+  const t = S.tree;
+  let h = `<div class="dom ${!S.theme && !S.domain ? 'on':''}" data-all="1"><span class="car"></span><span>All papers</span><span class="cnt">${S.stats?.papers ?? ''}</span></div>`;
+  for (const d of t.domains){
+    const open = S.open[d.domain];
+    h += `<div class="dom ${S.domain===d.domain && !S.theme ? 'on':''}" data-dom="${esc(d.domain)}"><span class="car" data-tog="${esc(d.domain)}">${open?'▾':'▸'}</span><span class="dot"></span><span>${esc(d.domain)}</span>
+      <span class="cnt">${d.new?`<span class="nw">+${d.new}</span>`:''}${d.count}</span></div>`;
+    if (open) for (const th of d.themes)
+      h += `<div class="th ${S.theme==th.id?'on':''}" data-th="${th.id}"><span>${esc(th.name)}</span><span class="cnt">${th.new?`<span class="nw">+${th.new}</span>`:''}${th.count}</span></div>`;
+  }
+  if (t.unsorted) h += `<div class="dom ${S.theme==='none'?'on':''}" data-th="none"><span class="car"></span><span class="dot" style="background:var(--mute)"></span><span>Unsorted</span><span class="cnt">${t.unsorted}</span></div>`;
+  if (!t.domains.length) h += `<div class="empty">No themes yet.<br>Import your Zotero export in <a href="#settings" onclick="showTab('settings')">Settings</a>.</div>`;
+  $('#tree').innerHTML = h;
+  fillThemeSelects();
+}
+$('#tree').onclick = e => {
+  const tog = e.target.closest('[data-tog]');
+  if (tog){ S.open[tog.dataset.tog] = !S.open[tog.dataset.tog]; store.set('rd_open', S.open); return loadTree(); }
+  const th = e.target.closest('[data-th]'), dom = e.target.closest('[data-dom]'), all = e.target.closest('[data-all]');
+  if (th){ S.theme = th.dataset.th; S.domain = null; }
+  else if (dom){ S.domain = dom.dataset.dom; S.theme = null; S.open[S.domain] = true; store.set('rd_open', S.open); }
+  else if (all){ S.domain = S.theme = null; }
+  else return;
+  S.sel.clear(); loadTree(); loadPapers();
+};
+function findTheme(id){ for (const d of S.tree?.domains||[]) for (const t of d.themes) if (t.id==id) return {...t, domain:d.domain}; return null; }
+function fillThemeSelects(){
+  const opts = (S.tree?.domains||[]).map(d => `<optgroup label="${esc(d.domain)}">` + d.themes.map(t => `<option value="${t.id}">${esc(t.name)} (${t.count})</option>`).join('') + '</optgroup>').join('');
+  for (const id of ['#gapTheme','#possTheme']) { const el=$(id), v=el.value; el.innerHTML = `<option value="">All themes</option>` + opts; el.value = v; }
+  const a=$('#askScope'), v=a.value; a.innerHTML = `<option value="">Whole library</option>` + opts; a.value=v;
+}
+
+/* ---------- literature ---------- */
+const F = ['q','sort','status','approach','ymin','ymax'];
+function filters(){ const o={}; F.forEach(k => { const v=$('#'+k).value; if (v) o[k]=v; }); return o; }
+function qs(o){ return new URLSearchParams(Object.entries(o).filter(([,v]) => v !== '' && v != null)).toString(); }
+let deb; $('#q').oninput = () => { clearTimeout(deb); deb = setTimeout(loadPapers, 250); };
+['sort','status','approach','ymin','ymax','group','pdfOnly'].forEach(id => $('#'+id).onchange = loadPapers);
+
+async function loadPapers(){
+  const f = filters(); if (S.theme) f.theme = S.theme; if (S.domain) f.domain = S.domain; if ($('#pdfOnly').checked) f.pdf = 1;
+  const r = await api('/api/papers?' + qs(f));
+  const th = S.theme && S.theme !== 'none' ? findTheme(S.theme) : null;
+  $('#litTitle').textContent = th ? `${th.domain} / ${th.name}` : S.theme==='none' ? 'Unsorted' : S.domain || 'All papers';
+  $('#litDesc').textContent = th ? th.description : '';
+  $('#renameTheme').classList.toggle('hidden', !th);
+  $('#litCount').textContent = `${r.total} papers` + (r.total > r.papers.length ? ` (showing ${r.papers.length})` : '');
+  renderTable($('#litTable'), r.papers, $('#group').checked);
+}
+function renderTable(el, papers, group){
+  if (!papers.length) { el.innerHTML = '<div class="empty">No papers match.</div>'; return; }
+  let h = `<table><thead><tr><th style="width:28px"><input type="checkbox" data-all></th><th>Title</th><th>Authors</th><th>Year</th><th>Journal</th><th>Status</th><th></th><th>Ingested</th><th></th></tr></thead><tbody>`;
+  let lastY;
+  for (const p of papers){
+    if (group && p.year !== lastY){ lastY = p.year; h += `<tr class="yearrow"><td colspan="9">${p.year ?? 'No year'}</td></tr>`; }
+    const chips = [p.approach && p.approach.split(', ').map(a=>`<span class="chip">${esc(a)}</span>`).join(''), p.is_mine ? '<span class="chip mine">mine</span>' : '',
+      p.cites!=null ? `<span class="chip grey">${p.cites} cites</span>` : '', p.notes ? '<span class="chip grey">✎ note</span>' : ''].join('');
+    h += `<tr data-id="${p.id}"><td><input type="checkbox" data-sel="${p.id}" ${S.sel.has(p.id)?'checked':''}></td>
+      <td><div class="ttl" ${p.has_pdf && PREF.title==='pdf' ? `data-pdf="${p.id}" title="Open PDF"` : `data-open="${p.id}"`}>${p.has_pdf?'<span class="pdfdot" title="PDF available">▤</span> ':''}${esc(p.title)}</div><div class="chips">${chips}</div></td>
+      <td class="mute" style="white-space:nowrap" title="${esc(p.authors)}">${esc(shortAuthors(p.authors))}</td><td>${p.year ?? ''}</td><td>${esc(p.journal)}</td>
+      <td><select class="st ${p.status}" data-status="${p.id}">${['unread','reading','read','skip'].map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td style="white-space:nowrap">${p.doi ? `<a class="doi" target="_blank" href="https://doi.org/${esc(p.doi)}">DOI</a>` : ''} ${p.has_pdf ? `<button class="doi pdfbtn" data-pdf="${p.id}">PDF</button>` : p.doi ? `<button class="doi getbtn" data-getpdf="${p.id}" title="Download a free open-access copy if one exists">Get PDF</button>` : ''}</td>
+      <td class="mute" style="white-space:nowrap">${esc(p.ingested)}</td>
+      <td style="white-space:nowrap"><button class="btn sm" data-open="${p.id}" title="Details & notes">ⓘ</button> <button class="btn sm" data-star="${p.id}" data-v="${p.is_mine?0:1}" title="${p.is_mine?'Unmark as mine':'Mark as my paper'}">${p.is_mine?'★':'☆'}</button></td></tr>`;
+  }
+  el.innerHTML = h + '</tbody></table>';
+}
+document.addEventListener('change', async e => {
+  const st = e.target.closest('[data-status]');
+  if (st){ await api('/api/papers/' + st.dataset.status, 'PATCH', {status: st.value}); st.className = 'st ' + st.value; return; }
+  const sel = e.target.closest('[data-sel]');
+  if (sel){ const id = +sel.dataset.sel; sel.checked ? S.sel.add(id) : S.sel.delete(id); updateBulk(); return; }
+  const all = e.target.closest('[data-all]');
+  if (all){ all.closest('table').querySelectorAll('[data-sel]').forEach(c => { c.checked = all.checked; const id=+c.dataset.sel; all.checked ? S.sel.add(id) : S.sel.delete(id); }); updateBulk(); }
+});
+document.addEventListener('click', async e => {
+  const pd = e.target.closest('[data-pdf]'); if (pd){ e.preventDefault(); return openPdf(pd.dataset.pdf); }
+  const gp = e.target.closest('[data-getpdf]'); if (gp) return getPdf(gp.dataset.getpdf, gp);
+  const o = e.target.closest('[data-open]'); if (o){ e.preventDefault(); return openPaper(o.dataset.open); }
+  const s = e.target.closest('[data-star]');
+  if (s){ await api('/api/papers/' + s.dataset.star, 'PATCH', {is_mine: +s.dataset.v}); toast(+s.dataset.v ? 'Marked as your paper' : 'Unmarked'); refreshCurrent(); loadStats(); }
+});
+const PREF = { get mode(){ return store.get('rd_pdfmode', 'browser'); }, get title(){ return store.get('rd_titleclick', 'pdf'); } };
+async function openPdf(id, mode){
+  mode = mode || PREF.mode;
+  if (mode === 'browser') return window.open('/api/pdf/' + id, '_blank');
+  await api('/api/pdf/' + id + '/open', 'POST', {mode}); toast(mode === 'folder' ? 'Opened the folder' : 'Opened in your PDF app');
+}
+async function getPdf(id, btn){
+  if (btn){ btn.disabled = true; btn.textContent = 'Looking…'; }
+  let r; try { r = await fetch('/api/pdf/' + id + '/fetch', {method:'POST'}).then(x => x.json()); } catch(e){ r = {error: e.message}; }
+  if (r.ok){ toast('PDF downloaded and linked'); openPdf(id); refreshCurrent(); loadStats(); return true; }
+  if (btn){ btn.textContent = 'No free PDF'; }
+  toast(r.error || 'Not found');
+  if (r.landing && confirm((r.error || '') + '\n\nOpen the publisher page instead? (Your institute access may let you download it there; then save it into one of your PDF folders and re-scan.)')) window.open(r.landing, '_blank');
+  return false;
+}
+function updateBulk(){ $('#bulk').classList.toggle('show', S.sel.size > 0); $('#bulkN').textContent = S.sel.size; }
+$('#bulk').onclick = async e => {
+  const b = e.target.closest('[data-bulk]'), m = e.target.closest('[data-bulkmine]');
+  if (e.target.id === 'bulkPdf'){ const r = await api('/api/pdfs/fetch', 'POST', {ids:[...S.sel]}); toast(`Looking for ${r.started} open-access PDFs in the background (progress in Settings → PDF folders)`); S.sel.clear(); updateBulk(); return; }
+  if (e.target.id === 'bulkClear'){ S.sel.clear(); updateBulk(); return loadPapers(); }
+  if (!b && !m) return;
+  await api('/api/papers/bulk', 'POST', b ? {ids:[...S.sel], field:'status', value:b.dataset.bulk} : {ids:[...S.sel], field:'is_mine', value:+m.dataset.bulkmine});
+  toast(`Updated ${S.sel.size} papers`); S.sel.clear(); updateBulk(); loadPapers(); loadStats();
+};
+$('#export').onchange = () => {
+  const fmt = $('#export').value; if (!fmt) return; const f = filters(); if (S.theme) f.theme=S.theme; if (S.domain) f.domain=S.domain;
+  if (S.sel.size) f.ids = [...S.sel].join(','); f.format = fmt; location.href = '/api/export?' + qs(f); $('#export').value = '';
+};
+$('#renameTheme').onclick = async () => {
+  const th = findTheme(S.theme); const name = prompt('Theme name', th.name); if (!name) return;
+  const domain = prompt('Domain', th.domain) || th.domain;
+  await api('/api/themes/' + th.id, 'PATCH', {name, domain}); await loadTree(); loadPapers();
+};
+/* saved searches */
+function loadSaved(){ const s = store.get('rd_saved', []); $('#saved').innerHTML = '<option value="">Saved searches…</option>' + s.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('') + (s.length?'<option value="__clear">— clear all —</option>':''); }
+$('#saveSearch').onclick = () => { const name = prompt('Name this search'); if (!name) return; const s = store.get('rd_saved', []); s.push({name, f:filters(), theme:S.theme, domain:S.domain}); store.set('rd_saved', s); loadSaved(); toast('Saved'); };
+$('#saved').onchange = () => { const v = $('#saved').value; if (!v) return; if (v==='__clear'){ store.set('rd_saved', []); loadSaved(); return; }
+  const x = store.get('rd_saved', [])[+v]; F.forEach(k => $('#'+k).value = x.f[k] || (k==='sort'?'year':'')); S.theme = x.theme; S.domain = x.domain; $('#saved').value=''; loadTree(); loadPapers(); };
+
+/* ---------- paper drawer ---------- */
+async function openPaper(id){
+  const p = await api('/api/papers/' + id);
+  const themes = (S.tree?.domains||[]).flatMap(d => d.themes.map(t => `<option value="${t.id}" ${t.id===p.theme_id?'selected':''}>${esc(d.domain)} / ${esc(t.name)}</option>`)).join('');
+  $('#drawer').innerHTML = `<div class="row" style="justify-content:space-between"><span class="mute">${esc(p.domain||'')} ${p.theme?'/ '+esc(p.theme):''}</span><button class="btn sm" id="dClose">✕</button></div>
+    <h3>${esc(p.title)}</h3><div class="mute">${esc(p.authors)}</div>
+    <div class="mute" style="margin:4px 0 10px">${esc(p.journal)} ${p.year??''} ${p.doi?`· <a target="_blank" href="https://doi.org/${esc(p.doi)}">doi:${esc(p.doi)}</a>`:''} ${p.cites!=null?`· ${p.cites} citations`:''}</div>
+    <div class="row" style="margin-bottom:8px">${p.pdf_path ? `<button class="btn sm primary" data-pdfmode="browser">Open PDF</button><button class="btn sm" data-pdfmode="app">Open in PDF app</button><button class="btn sm" data-pdfmode="folder">Show in folder</button>
+      <div class="mute" style="font-size:12px;width:100%">${esc(p.pdf_path)}</div>`
+      : `${p.doi?`<button class="btn sm primary" id="dGet">Get open-access PDF</button>`:''}<input class="txt" id="dPdf" placeholder="…or paste the PDF's full path to link it" style="flex:1;min-width:200px"><button class="btn sm" id="dLink">Link PDF</button>`}</div>
+    <div class="chips">${(p.approach||'').split(', ').filter(Boolean).map(a=>`<span class="chip">${esc(a)}</span>`).join('')}</div>
+    <p style="white-space:pre-wrap">${esc(p.abstract || 'No abstract.')}</p>
+    ${p.keywords?`<p class="mute" style="font-size:12.5px">Keywords: ${esc(p.keywords)}</p>`:''}
+    <label class="f">Theme</label><select class="txt" id="dTheme"><option value="">Unsorted</option>${themes}</select>
+    <label class="f">Approach</label><input class="txt" id="dApproach" value="${esc(p.approach||'')}">
+    <label class="f">Notes</label><textarea id="dNotes">${esc(p.notes||'')}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn primary" id="dSave">Save</button>
+      <label class="mute"><input type="checkbox" id="dMine" ${p.is_mine?'checked':''}> My paper</label></div>`;
+  $('#drawer').classList.add('open');
+  $('#dClose').onclick = () => $('#drawer').classList.remove('open');
+  $$('#drawer [data-pdfmode]').forEach(b => b.onclick = () => openPdf(id, b.dataset.pdfmode));
+  if ($('#dGet')) $('#dGet').onclick = async () => { if (await getPdf(id, $('#dGet'))) openPaper(id); };
+  if ($('#dLink')) $('#dLink').onclick = async () => { const r = await api('/api/papers/' + id + '/pdf', 'POST', {path: $('#dPdf').value}); toast(`Linked: ${r.pages} pages indexed`); openPaper(id); refreshCurrent(); };
+  $('#dSave').onclick = async () => {
+    await api('/api/papers/' + id, 'PATCH', {notes: $('#dNotes').value, is_mine: $('#dMine').checked ? 1 : 0, theme_id: $('#dTheme').value ? +$('#dTheme').value : null, approach: $('#dApproach').value});
+    toast('Saved'); $('#drawer').classList.remove('open'); refreshCurrent(); loadTree(); loadStats();
+  };
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#drawer').classList.remove('open'); });
+function refreshCurrent(){ showTab(S.tab); }
+
+/* ---------- overview ---------- */
+function hbars(obj, max){ const m = Math.max(1, ...Object.values(obj)); return Object.entries(obj).sort((a,b)=>b[1]-a[1]).slice(0, max||15)
+  .map(([k,v]) => `<div class="hbar"><span class="l" title="${esc(k)}">${esc(k)}</span><span class="b"><i style="width:${v/m*100}%"></i></span><span class="v">${v}</span></div>`).join(''); }
+async function loadOverview(){
+  const o = await api('/api/overview');
+  const ys = o.by_year.filter(y => y.year >= 1980); const m = Math.max(1, ...ys.map(y=>y.n));
+  $('#ovYears').innerHTML = ys.length ? `<div class="bars">${ys.map(y=>`<div title="${y.year}: ${y.n}" style="height:${y.n/m*100}%"></div>`).join('')}</div><div class="axis"><span>${ys[0].year}</span><span>${ys.at(-1).year}</span></div>` : '<div class="empty">No data</div>';
+  $('#ovDomains').innerHTML = hbars(Object.fromEntries((S.tree?.domains||[]).map(d=>[d.domain,d.count])));
+  $('#ovApproach').innerHTML = hbars(o.by_approach);
+  $('#ovJournals').innerHTML = hbars(Object.fromEntries(o.journals.map(j=>[j.journal,j.n])));
+  $('#ovStatus').innerHTML = hbars(o.status);
+  const l = S.stats.llm;
+  $('#ovSystem').innerHTML = `LLM: <b>${esc(l.provider)}</b> ${l.ready ? '✓ ready' : '– ' + esc(l.note||'not ready')}<br>Radar last run: ${esc(S.stats.radar_last_run || 'never')}<br>${S.stats.domains} domains · ${S.stats.themes} themes`;
+}
+
+/* ---------- my papers ---------- */
+async function loadMine(){ const r = await api('/api/papers?mine=1&limit=1000'); $('#mineCount').textContent = r.total + ' papers'; renderTable($('#mineTable'), r.papers); }
+$('#addMineBtn').onclick = () => $('#mineForm').classList.toggle('hidden');
+$('#mCancel').onclick = () => $('#mineForm').classList.add('hidden');
+$('#mSave').onclick = async () => {
+  await api('/api/papers', 'POST', {title:$('#mTitle').value, authors:$('#mAuthors').value, journal:$('#mJournal').value, year:$('#mYear').value, doi:$('#mDoi').value, abstract:$('#mAbs').value, is_mine:true, source:'mine'});
+  ['#mTitle','#mAuthors','#mJournal','#mYear','#mDoi','#mAbs'].forEach(s => $(s).value=''); $('#mineForm').classList.add('hidden'); toast('Added'); loadMine(); loadStats(); loadTree();
+};
+
+/* ---------- new / queue ---------- */
+async function loadNew(){
+  const q = await api('/api/queue'); $('#queueCount').textContent = q.papers.length + ' waiting';
+  $('#queueList').innerHTML = q.papers.length ? q.papers.map(p => `<div class="qcard"><div class="ttl" >${esc(p.title)}</div>
+    <div class="mute" style="font-size:12.5px">${esc(shortAuthors(p.authors))} · ${esc(p.journal||'')} · ${esc(p.published||p.year||'')} ${p.doi?`· <a target="_blank" href="https://doi.org/${esc(p.doi)}">DOI</a>`:''}</div>
+    ${p.abstract?`<p>${esc(p.abstract.slice(0,380))}${p.abstract.length>380?'…':''}</p>`:''}
+    <div class="row" style="margin-top:8px"><button class="btn sm primary" data-acc="${p.id}">Accept</button><button class="btn sm" data-rej="${p.id}">Reject</button>
+    ${p.approach?`<span class="chip">${esc(p.approach)}</span>`:''}</div></div>`).join('') : '<div class="empty">Queue is empty. Run the Radar to look for new papers.</div>';
+  const w = await api('/api/papers?new=1&sort=ingested'); $('#weekCount').textContent = w.total + ' papers'; renderTable($('#weekTable'), w.papers);
+}
+$('#queueList').onclick = async e => { const a = e.target.closest('[data-acc]'), r = e.target.closest('[data-rej]'); if (!a && !r) return;
+  await api('/api/queue/decide', 'POST', {ids:[+(a||r).dataset[a?'acc':'rej']], accept:!!a}); loadNew(); loadStats(); loadTree(); };
+async function decideAll(accept){ const q = await api('/api/queue'); if (!q.papers.length) return; if (!confirm(`${accept?'Accept':'Reject'} all ${q.papers.length} papers?`)) return;
+  await api('/api/queue/decide', 'POST', {ids:q.papers.map(p=>p.id), accept}); loadNew(); loadStats(); loadTree(); }
+$('#acceptAll').onclick = () => decideAll(true); $('#rejectAll').onclick = () => decideAll(false);
+
+/* ---------- assistant ---------- */
+function loadAssistant(){ const l = S.stats?.llm || {}; $('#llmBadge').textContent = l.ready ? `${l.provider} · ${l.model}` : 'retrieval only (no LLM)'; }
+$('#askBtn').onclick = ask; $('#askQ').onkeydown = e => { if (e.key==='Enter' && !e.shiftKey){ e.preventDefault(); ask(); } };
+async function ask(){
+  const q = $('#askQ').value.trim(); if (!q) return; $('#askQ').value='';
+  const log = $('#chatLog'); log.insertAdjacentHTML('beforeend', `<div class="msg q">${esc(q)}</div><div class="msg a" id="pending">Thinking…</div>`);
+  try {
+    const r = await api('/api/ask', 'POST', {question:q, theme_id:$('#askScope').value || null});
+    $('#pending').outerHTML = `<div class="msg a">${esc(r.answer)}<div class="src">${r.sources.map(s=>`<div>[${s.n}] <a href="#" data-open="${s.id}">${esc(s.title)}</a> · ${esc(shortAuthors(s.authors))} ${s.year??''}${s.pages?.length?` · p. ${s.pages.join(', ')}`:''}${s.has_pdf?` · <a target="_blank" href="/api/pdf/${s.id}${s.pages?.length?'#page='+s.pages[0]:''}">PDF${s.pages?.length?' p.'+s.pages[0]:''}</a>`:''}</div>`).join('')}
+      ${(r.passages||[]).map(x=>`<div style="margin-top:6px"><b>[${x.n}]${x.page?' p.'+x.page:''}</b> “${esc(x.text)}…”</div>`).join('')}</div></div>`;
+  } catch(e){ $('#pending').textContent = 'Error: ' + e.message; $('#pending').removeAttribute('id'); }
+}
+
+/* ---------- possibilities ---------- */
+async function loadPoss(){
+  const r = await api('/api/possibilities'); const tf = $('#possTheme').value;
+  const list = r.possibilities.filter(p => !tf || p.theme_id == tf);
+  $('#possCount').textContent = list.length;
+  $('#possList').innerHTML = list.length ? list.map(p => `<div class="card"><div class="row" style="justify-content:space-between"><span class="tag ${p.origin==='llm'?'llm':''}">${p.origin}</span>
+    <span><button class="btn sm" data-pstar="${p.id}" data-v="${p.starred?0:1}">${p.starred?'★':'☆'}</button> <button class="btn sm" data-pdel="${p.id}">✕</button></span></div>
+    <h4 style="margin-top:8px">${esc(p.title)}</h4><div style="font-size:13.5px">${esc(p.text)}</div>
+    <div class="mute" style="font-size:12px;margin-top:8px">${esc(p.domain||'')} / ${esc(p.theme||'')}</div></div>`).join('')
+    : '<div class="empty">No possibilities yet. Pick a theme and click Generate, or run "Generate for all themes" on the Gaps tab.</div>';
+}
+$('#possTheme').onchange = loadPoss;
+$('#possList').onclick = async e => { const s = e.target.closest('[data-pstar]'), d = e.target.closest('[data-pdel]');
+  if (s) await api('/api/possibilities/' + s.dataset.pstar, 'PATCH', {starred:+s.dataset.v}); else if (d) await api('/api/possibilities/' + d.dataset.pdel, 'DELETE'); else return; loadPoss(); loadStats(); };
+$('#genPoss').onclick = () => genFor($('#possTheme').value, $('#genPoss'));
+async function genFor(tid, btn){
+  if (!tid) return toast('Pick a theme first');
+  btn.disabled = true; const t = btn.textContent; btn.textContent = 'Generating…';
+  try { const r = await api('/api/gaps/generate', 'POST', {theme_id:+tid}); const x = r.results?.[0]; toast(x?.llm ? 'Generated with LLM' : x?.error ? 'LLM failed, used rules: ' + x.error : 'Generated (rule-based)'); }
+  finally { btn.disabled = false; btn.textContent = t; }
+  loadGaps(); loadPoss(); loadStats();
+}
+
+/* ---------- gaps ---------- */
+async function loadGaps(){
+  const r = await api('/api/gaps'); const f = $('#gapFilter').value, tf = $('#gapTheme').value;
+  const list = r.gaps.filter(g => (!f || g.status === f) && (!tf || g.theme_id == tf));
+  $('#gapCount').textContent = list.length;
+  let h = '', last;
+  for (const g of list){
+    const key = `${g.domain} / ${g.theme}`;
+    if (key !== last){ last = key; h += `<div style="margin-top:14px;font-weight:600">${esc(key)} <a href="#" class="mute" data-goth="${g.theme_id}" style="font-weight:400;font-size:12.5px">open papers →</a></div>`; }
+    h += `<div class="gap ${g.status}"><input type="checkbox" data-gap="${g.id}" ${g.status==='closed'?'checked':''} title="Mark closed">
+      <div style="flex:1">${esc(g.text)}</div><span class="tag ${g.origin==='llm'?'llm':''}">${g.origin}</span>${g.new_papers?`<span class="tag new">${g.new_papers} new papers</span>`:''}</div>`;
+  }
+  $('#gapList').innerHTML = h || '<div class="empty">No gaps here yet. Generate them for a theme, or for all themes at once.</div>';
+}
+$('#gapFilter').onchange = loadGaps; $('#gapTheme').onchange = loadGaps;
+$('#gapList').onclick = async e => {
+  const c = e.target.closest('[data-gap]'); if (c){ await api('/api/gaps/' + c.dataset.gap, 'PATCH', {status: c.checked ? 'closed' : 'open'}); loadGaps(); loadStats(); return; }
+  const g = e.target.closest('[data-goth]'); if (g){ e.preventDefault(); S.theme = g.dataset.goth; S.domain = null; const th = findTheme(S.theme); if (th){ S.open[th.domain]=true; } showTab('literature'); loadTree(); }
+};
+$('#genGap').onclick = () => genFor($('#gapTheme').value, $('#genGap'));
+$('#genAll').onclick = async () => {
+  if (!confirm('Generate gaps and possibilities for every theme? Unstarred possibilities and auto-generated open gaps will be replaced.')) return;
+  const r = await api('/api/gaps/generate', 'POST', {});
+  toast(r.background ? `Running in the background for ${r.started} themes. Refresh this tab in a few minutes.` : `Done for ${r.done} themes`); loadGaps(); loadStats();
+};
+$('#addGap').onclick = async () => { const t = $('#newGap').value.trim(); if (!t) return; if (!$('#gapTheme').value) return toast('Pick a theme first');
+  await api('/api/gaps', 'POST', {theme_id:+$('#gapTheme').value, text:t}); $('#newGap').value=''; loadGaps(); loadStats(); };
+
+/* ---------- radar ---------- */
+async function loadRadar(){
+  const r = await api('/api/radar/queries');
+  $('#queryList').innerHTML = r.queries.map(q => `<div class="gap"><input type="checkbox" data-qact="${q.id}" ${q.active?'checked':''} title="Active">
+    <div style="flex:1">${esc(q.query)}<div class="mute" style="font-size:12px">last run: ${esc(q.last_run||'never')}</div></div><button class="btn sm" data-qdel="${q.id}">✕</button></div>`).join('') || '<div class="empty">No queries.</div>';
+  $('#radarInfo').innerHTML = `Last radar run: <b>${esc(r.last_run||'never')}</b><br>Citation counts last refreshed: <b>${esc(r.cites_last_run||'never')}</b>`;
+}
+$('#queryList').onclick = async e => { const d = e.target.closest('[data-qdel]'); if (d){ await api('/api/radar/queries/' + d.dataset.qdel, 'DELETE'); loadRadar(); } };
+$('#queryList').onchange = async e => { const a = e.target.closest('[data-qact]'); if (a) await api('/api/radar/queries/' + a.dataset.qact, 'PATCH', {active:a.checked}); };
+$('#addQuery').onclick = async () => { const q = $('#newQuery').value.trim(); if (!q) return; await api('/api/radar/queries', 'POST', {query:q}); $('#newQuery').value=''; loadRadar(); };
+async function busy(btn, fn){ btn.disabled = true; const t = btn.textContent; btn.textContent = 'Working…'; try { return await fn(); } finally { btn.disabled = false; btn.textContent = t; } }
+$('#runRadar').onclick = () => busy($('#runRadar'), async () => { const r = await api('/api/radar/run', 'POST', {}); $('#radarOut').textContent = `Searched ${r.queries} queries · ${r.found} results · ${r.added_to_queue} new papers in the queue` + (r.errors.length ? '\nErrors:\n' + r.errors.join('\n') : ''); loadRadar(); loadStats(); });
+$('#runCites').onclick = () => busy($('#runCites'), async () => { const r = await api('/api/refresh', 'POST', {cites:true}); $('#radarOut').textContent = `Citations updated for ${r.cites.updated} of ${r.cites.checked} papers with DOIs` + (r.cites.errors.length ? '\n' + r.cites.errors.join('\n') : ''); loadRadar(); loadStats(); });
+$('#refreshBtn').onclick = () => busy($('#refreshBtn'), async () => { const r = await api('/api/refresh', 'POST', {cites:true}); toast(`${r.radar.added_to_queue} new papers in the queue · ${r.cites.updated} citation counts updated`); await loadStats(); await loadTree(); refreshCurrent(); });
+
+/* ---------- settings ---------- */
+async function loadSettings(){
+  const r = await api('/api/config'); const c = r.config;
+  $('#provider').value = c.llm.provider; $('#ollamaUrl').value = c.llm.ollama_url; $('#ollamaModel').value = c.llm.ollama_model; $('#anthModel').value = c.llm.anthropic_model;
+  $('#focus').value = c.research_focus; $('#mailto').value = c.openalex_mailto; $('#lookbackIn').value = c.radar_lookback_days; $('#autoHrs').value = c.radar_auto_hours; $('#nDomains').value = c.n_domains;
+  $('#lookback').textContent = c.radar_lookback_days; $('#pdfFolders').value = (c.pdf_folders||[]).join('\n'); $('#pdfAdd').checked = !!c.pdf_add_unmatched; $('#prefMode').value = PREF.mode; $('#prefTitle').value = PREF.title; pdfPoll(); showLlm(r.llm); toggleProv(); $('#dbPath').textContent = 'Database: ' + r.db;
+}
+function showLlm(l){ $('#llmState').innerHTML = l.ready ? `<span style="color:var(--green)">✓ ${esc(l.model)} ready</span>` : esc(l.note || ''); }
+function toggleProv(){ $('#ollamaBox').classList.toggle('hidden', $('#provider').value !== 'ollama'); $('#anthBox').classList.toggle('hidden', $('#provider').value !== 'anthropic'); }
+$('#provider').onchange = toggleProv;
+$('#saveCfg').onclick = async () => {
+  const r = await api('/api/config', 'POST', {research_focus:$('#focus').value, openalex_mailto:$('#mailto').value.trim(), radar_lookback_days:+$('#lookbackIn').value||30,
+    radar_auto_hours:+$('#autoHrs').value, n_domains:+$('#nDomains').value||0,
+    llm:{provider:$('#provider').value, ollama_url:$('#ollamaUrl').value, ollama_model:$('#ollamaModel').value, anthropic_model:$('#anthModel').value}});
+  showLlm(r.llm); toast('Settings saved'); loadStats();
+};
+$('#importBtn').onclick = () => busy($('#importBtn'), async () => {
+  const files = [...$('#importFile').files]; if (!files.length) return toast('Choose a file first'); const out = [];
+  for (const f of files){ const r = await api('/api/import', 'POST', {filename:f.name, content:await f.text(), mine:$('#importMine').checked, rebuild:$('#importRebuild').checked});
+    out.push(`${f.name}: ${r.parsed} parsed · ${r.added} added · ${r.duplicates} duplicates` + (r.rebuilt ? ` · clustered into ${r.rebuilt.domains} domains / ${r.rebuilt.themes} themes` : '')); }
+  $('#importOut').textContent = out.join('\n'); await loadStats(); await loadTree();
+});
+$('#rebuildBtn').onclick = () => busy($('#rebuildBtn'), async () => { const r = await api('/api/themes/rebuild', 'POST', {n_domains:+$('#nDomains').value||0});
+  $('#rebuildOut').textContent = `${r.domains} domains · ${r.themes} themes. Earlier gaps stay linked to their old theme ids, so regenerate them.`; S.theme = S.domain = null; await loadStats(); await loadTree(); });
+$('#llmNameBtn').onclick = () => busy($('#llmNameBtn'), async () => { const r = await api('/api/themes/llm_name', 'POST', {}); $('#rebuildOut').textContent = `Renamed ${r.renamed} themes`; await loadTree(); });
+
+async function pdfPoll(){
+  const s = await api('/api/pdfs/status');
+  $('#pdfCount').textContent = `${s.with_pdf} papers have a PDF · ${s.without_pdf} without`;
+  let t = s.running ? `Scanning ${s.done} / ${s.total}… ${s.current}` : s.finished ? `Last scan ${s.finished}: ${s.total} PDFs found · ${s.matched} linked · ${s.skipped} unchanged · ${s.added} added as new papers · ${s.unmatched_total} unmatched` : (s.last_scan ? `Last scan ${s.last_scan}` : '');
+  if (!s.running && s.unmatched_total) t += `\n\nUnmatched PDFs (link them from a paper's detail panel, or tick "Add PDFs that match no paper"):\n` + s.unmatched.slice(0,40).join('\n') + (s.unmatched_total>40?`\n…and ${s.unmatched_total-40} more`:'');
+  if (s.errors.length) t += '\n\nProblems:\n' + s.errors.slice(0,15).join('\n');
+  const f = s.fetch; if (f.running || f.finished) t += `\n\nOpen-access download: ${f.running ? `${f.done} / ${f.total} (${f.got} found) — ${f.current}` : `finished ${f.finished}: ${f.got} downloaded, ${f.failed} without a free copy`}`;
+  const scanning = s.running; if (f.running) s.running = true;
+  $('#pdfOut').textContent = t;
+  if (s.running){ clearTimeout(pdfPoll._t); pdfPoll._t = setTimeout(pdfPoll, 1500); $('#pdfScan').disabled = scanning; $('#pdfFetchAll').disabled = f.running; }
+  else { $('#pdfScan').disabled = false; $('#pdfFetchAll').disabled = false; if (pdfPoll._was) { loadStats(); } }
+  pdfPoll._was = s.running;
+}
+$('#pdfFetchAll').onclick = async () => { if (!confirm('Look up and download free open-access PDFs for every paper with a DOI but no PDF? They are saved in the app\'s data\\pdfs folder. This can take a while.')) return;
+  const r = await api('/api/pdfs/fetch', 'POST', {}); toast(`Checking ${r.started} papers in the background`); setTimeout(pdfPoll, 500); };
+$('#prefMode').onchange = () => { store.set('rd_pdfmode', $('#prefMode').value); toast('Saved'); };
+$('#prefTitle').onchange = () => { store.set('rd_titleclick', $('#prefTitle').value); toast('Saved'); };
+$('#pdfScan').onclick = async () => {
+  const folders = $('#pdfFolders').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  await api('/api/pdfs/scan', 'POST', {folders, add_unmatched: $('#pdfAdd').checked}); toast('Scanning PDFs…'); setTimeout(pdfPoll, 500);
+};
+
+function showWizard(){ $('#wiz').classList.remove('hidden'); setTimeout(() => $('#wField').focus(), 50); }
+$('#rerunSetup').onclick = async () => { const c = (await api('/api/config')).config; $('#wField').value = c.field || ''; $('#wFocus').value = c.research_focus || ''; $('#wEmail').value = c.openalex_mailto || ''; $('#wPdf').value = (c.pdf_folders||[]).join('\n'); $('#wLlm').value = c.llm.provider; showWizard(); };
+$('#wGo').onclick = async () => {
+  const lines = id => $(id).value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!lines('#wTopics').length && !confirm('No topics to watch were added, so the Radar won\'t look for new papers until you add some on the Radar tab. Continue?')) return;
+  await api('/api/setup', 'POST', {field:$('#wField').value, focus:$('#wFocus').value, topics:lines('#wTopics'), pdf_folders:lines('#wPdf'), email:$('#wEmail').value, llm:$('#wLlm').value});
+  $('#wiz').classList.add('hidden'); toast('Saved. Now import your library.'); await loadStats(); showTab('settings');
+  setTimeout(() => $('#importFile').scrollIntoView({behavior:'smooth', block:'center'}), 200);
+};
+
+/* ---------- boot ---------- */
+(async () => {
+  loadSaved(); await loadStats(); await loadTree();
+  if (S.stats.needs_setup) showWizard();
+  const t = location.hash.slice(1); showTab(['overview','literature','mine','new','assistant','possibilities','gaps','radar','settings'].includes(t) ? t : (S.stats.papers ? 'literature' : 'settings'));
+})();
+</script>
+</body>
+</html>
