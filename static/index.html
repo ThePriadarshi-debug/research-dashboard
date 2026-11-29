@@ -107,10 +107,36 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
 .wiz .box{background:var(--panel);border-radius:14px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:26px 28px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
 .wiz h2{margin:0 0 4px;font-size:20px}
 .wiz .step{color:var(--mute);font-size:12.5px;margin-bottom:14px}
+/* map */
+#tab-map{margin:-4px -12px 0}
+.mapwrap{display:grid;grid-template-columns:1fr 400px;gap:14px;height:calc(100vh - 205px);min-height:560px}
+.mapmain{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+.mapbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.mapbar select,.mapbar input[type=search]{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:5px 8px}
+.tchip{border:1px solid var(--line);border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:5px;background:var(--panel)}
+.tchip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.tchip.off{opacity:.35}
+#cy{flex:1;min-height:0}
+.timebar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line);font-size:13px}
+.timebar input[type=range]{flex:1}
+.legend{position:absolute;left:12px;bottom:56px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:11.5px;color:var(--mute);pointer-events:none}
+.legend .grad{height:8px;width:150px;border-radius:4px;background:linear-gradient(90deg,#4dabf7,#ced4da,#ff6b6b);margin:4px 0 2px}
+.mapside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+.mapside h3{margin:0 0 4px;font-size:17px}
+.kv{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);margin:6px 0 10px}
+.kv b{color:var(--ink);font-size:15px;display:block}
+.find{border-left:3px solid var(--accent);background:var(--soft);border-radius:0 8px 8px 0;padding:8px 10px;margin:8px 0;font-size:13px}
+.find .meta{font-size:11.5px;color:var(--mute);margin-top:5px}
+.find.llm{border-left-color:#c2255c}
+.nchip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:1px 9px;margin:2px 3px 2px 0;font-size:12px;cursor:pointer}
+.nchip:hover{border-color:var(--accent)}
+.mapempty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mute);padding:30px}
+@media (max-width:1100px){.mapwrap{grid-template-columns:1fr;height:auto}#cy{height:560px}}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:8px;opacity:0;transition:.2s;z-index:30;pointer-events:none}
 .toast.show{opacity:1}
 .empty{padding:40px;text-align:center;color:var(--mute)}
 .hidden{display:none!important}
+.credit{text-align:center;color:var(--mute);font-size:12.5px;padding:6px 0 26px}
 @media (max-width:900px){.layout{grid-template-columns:1fr}aside{position:static;max-height:300px}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -121,6 +147,7 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
   <button class="btn" id="darkBtn" title="Toggle dark mode">☾ Theme</button>
   <nav id="tabs">
     <button data-tab="overview">Overview</button>
+    <button data-tab="map">Map</button>
     <button data-tab="literature" class="on">Literature</button>
     <button data-tab="mine">My papers</button>
     <button data-tab="new">New</button>
@@ -163,6 +190,36 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
           <button class="btn sm" data-bulk="read">Read</button><button class="btn sm" data-bulk="skip">Skip</button>
           <button class="btn sm" data-bulkmine="1">★ Mine</button><button class="btn sm" data-bulkmine="0">☆ Not mine</button><button class="btn sm" id="bulkPdf">Get PDFs</button><button class="btn sm" id="bulkClear">Clear</button></div>
         <div id="litTable"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="tab-map" class="hidden">
+    <div class="mapwrap">
+      <div class="mapmain">
+        <div class="mapbar">
+          <input type="search" id="mapSearch" placeholder="Find a node…" style="width:170px">
+          <span id="typeChips"></span>
+          <select id="mapColor" title="Colour nodes by"><option value="trend">Colour: rising vs established</option><option value="type">Colour: node type</option></select>
+          <select id="mapMin" title="Hide rare topics"><option value="2">≥2 papers</option><option value="3" selected>≥3 papers</option><option value="5">≥5 papers</option><option value="10">≥10 papers</option></select>
+          <select id="mapTheme" title="Limit to one theme" style="max-width:190px"><option value="">All themes</option></select>
+          <button class="btn sm" id="mapFit" title="Fit to screen">⤢ Fit</button>
+          <button class="btn sm" id="mapBuild">Build map</button>
+          <label class="mute" title="Uses your AI model to write cleaner findings (slower)"><input type="checkbox" id="mapLlm"> + AI findings</label>
+        </div>
+        <div id="cy"></div>
+        <div class="legend" id="mapLegend">Node size = number of papers · link = studied together<div class="grad"></div><span style="float:left">established</span><span style="float:right">rising</span><div style="clear:both"></div></div>
+        <div class="mapempty hidden" id="mapEmpty"><div><h3 style="color:var(--ink)">Build your knowledge map</h3>
+          It reads every paper's title, abstract and linked PDF, tags the organisms, metals, feedstocks, variables and methods it studies,<br>and pulls out the sentences that report results. It takes a minute.<br><br><button class="btn primary" id="mapBuild2">Build map</button>
+          <div id="mapProg" style="margin-top:12px"></div></div></div>
+        <div class="timebar"><span>Up to</span><input type="range" id="mapYear"><b id="mapYearLbl"></b><button class="btn sm" id="mapPlay">▶ Play</button><span class="mute" id="mapInfo"></span></div>
+      </div>
+      <div class="mapside" id="mapSide"><h3>How to read the map</h3>
+        <p class="mute" style="font-size:13.5px">Each <b>node</b> is something the papers study: an organism, metal, feedstock, process variable or method. <b>Bigger</b> = more papers. <b>Red</b> nodes are growing fastest in recent years; <b>blue</b> ones are established.</p>
+        <p class="mute" style="font-size:13.5px">A <b>link</b> means papers study both together; thicker = more papers.</p>
+        <p class="mute" style="font-size:13.5px"><b>Click a node</b> for its findings, trend and papers. <b>Click a link</b> to see what connects the two. Scroll to zoom: small labels appear as you zoom in. Drag the <b>time slider</b> or press ▶ to watch the field grow.</p>
+        <p class="mute" style="font-size:12.5px">Vocabulary lives in <code>data/concepts.json</code>: add your own terms (name → pattern) and press Build map again.</p>
       </div>
     </div>
   </section>
@@ -292,7 +349,7 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
         <div class="desc">Folders on this computer that hold your paper PDFs, one per line. Subfolders are included. Each PDF is matched to its paper by DOI or title, gets an <b>Open PDF</b> link, and its full text becomes searchable in the Assistant.<br>
           Zotero keeps its PDFs in <code>C:\Users\&lt;you&gt;\Zotero\storage</code> (Zotero → Settings → Advanced → Files and Folders → Data Directory).</div>
         <textarea class="txt" id="pdfFolders" rows="3" placeholder="e.g. C:\Users\yourname\Zotero\storage&#10;D:\Papers"></textarea>
-        <div class="row" style="margin-top:8px"><label class="mute"><input type="checkbox" id="pdfAdd"> Add PDFs that match no paper as new papers</label></div>
+        <div class="row" style="margin-top:8px"><label class="mute"><input type="checkbox" id="pdfAdd"> Add PDFs that match no paper as new papers (looked up on OpenAlex by DOI or title; drafts and other unidentified files are skipped)</label></div>
         <button class="btn primary" id="pdfScan" style="margin-top:10px">Scan PDFs</button>
         <button class="btn" id="pdfFetchAll" style="margin-top:10px" title="Download free open-access copies for papers that have a DOI but no PDF">Get open-access PDFs for papers without one</button>
         <div class="row" style="margin-top:12px">
@@ -318,7 +375,8 @@ label.f{display:block;font-size:12.5px;color:var(--mute);margin:10px 0 4px}
     </div>
   </section>
 </main>
-<div style="text-align:center;color:#6b7280;font-size:12.5px;padding:6px 0 26px">Research Dashboard · Built by <b>Pushpraj Priadarshi</b>, IIT Kharagpur · <a href="https://github.com/ThePriadarshi-debug/research-dashboard" target="_blank">GitHub</a></div>
+<div class="credit">Research Dashboard · Built by <b>Pushpraj Priadarshi</b>, IIT Kharagpur · <a href="https://github.com/ThePriadarshi-debug/research-dashboard" target="_blank">GitHub</a></div>
+
 <div class="wiz hidden" id="wiz"><div class="box">
   <h2>Welcome to your Research Dashboard</h2>
   <div class="step">A one-minute setup. Everything stays on this computer, and you can change all of it later in Settings.</div>
@@ -360,7 +418,7 @@ $('#tabs').onclick = e => { const b = e.target.closest('button'); if (b) showTab
 function showTab(t){
   S.tab = t; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   $$('main > section').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + t));
-  ({literature:loadPapers, overview:loadOverview, mine:loadMine, new:loadNew, assistant:loadAssistant,
+  ({map:loadMap, literature:loadPapers, overview:loadOverview, mine:loadMine, new:loadNew, assistant:loadAssistant,
     possibilities:loadPoss, gaps:loadGaps, radar:loadRadar, settings:loadSettings})[t]?.();
   location.hash = t;
 }
@@ -678,7 +736,7 @@ $('#llmNameBtn').onclick = () => busy($('#llmNameBtn'), async () => { const r = 
 async function pdfPoll(){
   const s = await api('/api/pdfs/status');
   $('#pdfCount').textContent = `${s.with_pdf} papers have a PDF · ${s.without_pdf} without`;
-  let t = s.running ? `Scanning ${s.done} / ${s.total}… ${s.current}` : s.finished ? `Last scan ${s.finished}: ${s.total} PDFs found · ${s.matched} linked · ${s.skipped} unchanged · ${s.added} added as new papers · ${s.unmatched_total} unmatched` : (s.last_scan ? `Last scan ${s.last_scan}` : '');
+  let t = s.running ? `Scanning ${s.done} / ${s.total}… ${s.current}` : s.finished ? `Last scan ${s.finished}: ${s.total} PDFs found · ${s.matched} linked · ${s.skipped} unchanged · ${s.added} added as new papers${s.not_identified?` · ${s.not_identified} couldn't be identified (no DOI or title found online)`:''} · ${s.unmatched_total} unmatched` : (s.last_scan ? `Last scan ${s.last_scan}` : '');
   if (!s.running && s.unmatched_total) t += `\n\nUnmatched PDFs (link them from a paper's detail panel, or tick "Add PDFs that match no paper"):\n` + s.unmatched.slice(0,40).join('\n') + (s.unmatched_total>40?`\n…and ${s.unmatched_total-40} more`:'');
   if (s.errors.length) t += '\n\nProblems:\n' + s.errors.slice(0,15).join('\n');
   const f = s.fetch; if (f.running || f.finished) t += `\n\nOpen-access download: ${f.running ? `${f.done} / ${f.total} (${f.got} found) — ${f.current}` : `finished ${f.finished}: ${f.got} downloaded, ${f.failed} without a free copy`}`;
@@ -707,11 +765,143 @@ $('#wGo').onclick = async () => {
   setTimeout(() => $('#importFile').scrollIntoView({behavior:'smooth', block:'center'}), 200);
 };
 
+/* ---------- knowledge map ---------- */
+const TYPES = {Organism:'#2f9e44', Metal:'#e8590c', Feedstock:'#7048e8', Variable:'#1c7ed6', Method:'#c2255c', Topic:'#868e96'};
+const M = {cy:null, off:new Set(), full:null, years:[], playing:false};
+function trendColor(m){ // -1..1.5 → blue..grey..red
+  const t = Math.max(-1, Math.min(1, m)); const lerp=(a,b,x)=>Math.round(a+(b-a)*x);
+  const [c0,c1] = t<0 ? [[206,212,218],[77,171,247]] : [[206,212,218],[255,107,107]]; const x=Math.abs(t);
+  return `rgb(${lerp(c0[0],c1[0],x)},${lerp(c0[1],c1[1],x)},${lerp(c0[2],c1[2],x)})`;
+}
+function nodeColor(n){ return $('#mapColor').value==='type' ? (TYPES[n.type]||'#868e96') : trendColor(n.momentum); }
+$('#typeChips').innerHTML = Object.entries(TYPES).map(([t,c]) => `<span class="tchip" data-t="${t}"><i style="background:${c}"></i>${t}</span>`).join(' ');
+$('#typeChips').onclick = e => { const c=e.target.closest('[data-t]'); if(!c) return; const t=c.dataset.t; M.off.has(t)?M.off.delete(t):M.off.add(t); c.classList.toggle('off'); drawMap(); };
+['#mapMin','#mapTheme'].forEach(id => $(id).onchange = drawMap);
+$('#mapColor').onchange = () => { if (!M.cy) return; M.cy.nodes('[ntype!="Paper"]').forEach(n => n.data('color', nodeColor(n.data()))); $('#mapLegend').innerHTML = $('#mapColor').value==='type' ? Object.entries(TYPES).map(([t,c])=>`<span style="margin-right:8px"><i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c}"></i> ${t}</span>`).join('') : 'Node size = number of papers · link = studied together<div class="grad"></div><span style="float:left">established</span><span style="float:right">rising</span><div style="clear:both"></div>'; };
+$('#mapFit').onclick = () => M.cy && M.cy.animate({fit:{padding:30}}, {duration:300});
+$('#mapBuild').onclick = $('#mapBuild2').onclick = async () => { await api('/api/map/build','POST',{llm:$('#mapLlm').checked}); toast('Building map…'); pollMap(); };
+async function pollMap(){
+  const s = await api('/api/map/status');
+  const msg = s.running ? `${s.phase}: ${s.done} / ${s.total}` : (s.error ? 'Error: '+s.error : '');
+  $('#mapProg').textContent = msg; $('#mapInfo').textContent = s.running ? msg : (s.built ? 'built '+s.built : '');
+  $('#mapBuild').disabled = s.running;
+  if (s.running) setTimeout(pollMap, 1200); else if (M.wasRunning) { M.wasRunning=false; drawMap(); }
+  if (s.running) M.wasRunning = true;
+}
+async function loadMap(){
+  const th = S.tree ? (S.tree.domains||[]).map(d=>`<optgroup label="${esc(d.domain)}">`+d.themes.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('')+'</optgroup>').join('') : '';
+  const v=$('#mapTheme').value; $('#mapTheme').innerHTML = '<option value="">All themes</option>'+th; $('#mapTheme').value=v;
+  if (!window.cytoscape){ await new Promise((ok,bad)=>{ const sc=document.createElement('script'); sc.src='/vendor/cytoscape.min.js'; sc.onload=ok; sc.onerror=bad; document.head.appendChild(sc); }); }
+  pollMap(); if (!M.cy) drawMap();
+}
+function qsMap(extra){ const t=Object.keys(TYPES).filter(t=>!M.off.has(t)); return qs({min:$('#mapMin').value, theme:$('#mapTheme').value, types:t.join(','), ...extra}); }
+async function drawMap(){
+  const g = await api('/api/map/graph?'+qsMap({}));
+  M.full = g;
+  const empty = !g.nodes.length; $('#mapEmpty').classList.toggle('hidden', !empty);
+  if (M.cy) { M.cy.destroy(); M.cy=null; }
+  if (empty) return;
+  const maxC = Math.max(...g.nodes.map(n=>n.count)), maxP = Math.max(1,...g.edges.map(e=>e.papers));
+  const dark = document.documentElement.classList.contains('dark');
+  M.cy = cytoscape({ container: $('#cy'), wheelSensitivity: 0.25, minZoom: 0.15, maxZoom: 4,
+    elements: [
+      ...g.nodes.map(n => ({data:{...n, ntype:n.type, label:n.id, color:nodeColor(n), size: 16 + 64*Math.sqrt(n.count/maxC)}})),
+      ...g.edges.map(e => ({data:{id:e.source+'|'+e.target, source:e.source, target:e.target, papers:e.papers, w: 1 + 7*e.papers/maxP}}))],
+    style: [
+      {selector:'node', style:{'background-color':'data(color)', width:'data(size)', height:'data(size)', label:'data(label)', 'font-size':11,
+        'min-zoomed-font-size':7, color: dark?'#e6e8ee':'#1d2330', 'text-valign':'bottom', 'text-margin-y':3, 'text-outline-width':2,
+        'text-outline-color': dark?'#1c1f26':'#ffffff', 'border-width':2, 'border-color': n => TYPES[n.data('ntype')]||'#999'}},
+      {selector:'node[ntype="Paper"]', style:{shape:'round-rectangle', width:12, height:12, 'background-color': dark?'#9aa1ad':'#495057', 'border-width':0, 'font-size':6, 'text-max-width':120, 'text-wrap':'ellipsis', 'min-zoomed-font-size':11}},
+      {selector:'edge[ptype="paper"]', style:{width:1, 'line-style':'dotted', opacity:.5}},
+      {selector:'edge', style:{width:'data(w)', 'line-color': dark?'#3b4252':'#c5cad3', opacity:.55, 'curve-style':'haystack'}},
+      {selector:'.faded', style:{opacity:.08}},
+      {selector:'.hl', style:{opacity:1}},
+      {selector:'edge.hl', style:{'line-color':'#3b5bdb', opacity:.9}},
+      {selector:':selected', style:{'border-width':4, 'border-color':'#3b5bdb'}},
+      {selector:'.gone', style:{display:'none'}}],
+    layout: {name:'cose', animate:false, randomize:true, nodeRepulsion: n => 9000 + 400*n.data('size'), idealEdgeLength: e => 140 - 60*Math.min(1, e.data('papers')/maxP), edgeElasticity: e => 60 + 40*e.data('papers')/maxP, gravity: 0.35, numIter: 1500, padding: 30}
+  });
+  M.cy.on('mouseover','node', e => { const n=e.target, nb=n.closedNeighborhood(); M.cy.elements().addClass('faded'); nb.removeClass('faded').addClass('hl'); });
+  M.cy.on('mouseout','node', () => M.cy.elements().removeClass('faded hl'));
+  M.cy.on('tap','node', e => { const d=e.target.data(); d.ntype==='Paper' ? openPaper(d.pid) : nodePanel(d.id); });
+  M.cy.on('tap','edge', e => edgePanel(e.target.data('source'), e.target.data('target')));
+  // time slider over the years present
+  const yrs = g.nodes.map(n=>n.first_year).filter(Boolean); const y0 = Math.min(...yrs), y1 = g.latest_year;
+  const sl=$('#mapYear'); sl.min=y0; sl.max=y1; sl.value=y1; $('#mapYearLbl').textContent=y1;
+  $('#mapInfo').textContent = `${g.nodes.length} topics · ${g.edges.length} links · red = rising since ${g.recent_from}`;
+}
+let yearT;
+$('#mapYear').oninput = () => { $('#mapYearLbl').textContent=$('#mapYear').value; clearTimeout(yearT); yearT=setTimeout(()=>applyYear(+$('#mapYear').value), 120); };
+async function applyYear(y){
+  if (!M.cy) return;
+  const g = await api('/api/map/graph?'+qsMap({ymax:y, min:1, max:400}));
+  const cnt = Object.fromEntries(g.nodes.map(n=>[n.id,n.count])); const maxC = Math.max(...M.full.nodes.map(n=>n.count));
+  const es = new Set(g.edges.map(e=>e.source+'|'+e.target));
+  M.cy.batch(() => {
+    M.cy.nodes('[ntype!="Paper"]').forEach(n => { const c=cnt[n.id()]; if (!c) n.addClass('gone'); else { n.removeClass('gone'); n.data('size', 16+64*Math.sqrt(c/maxC)); } });
+    M.cy.nodes('[ntype="Paper"]').forEach(n => n.data('year') > y ? n.addClass('gone') : n.removeClass('gone'));
+    M.cy.edges('[ptype="paper"]').forEach(e => e.source().hasClass('gone') || e.target().hasClass('gone') ? e.addClass('gone') : e.removeClass('gone'));
+    M.cy.edges('[ptype!="paper"]').forEach(e => es.has(e.id()) || es.has(e.data('target')+'|'+e.data('source')) ? e.removeClass('gone') : e.addClass('gone'));
+  });
+  $('#mapInfo').textContent = `${g.nodes.length} topics studied up to ${y}`;
+}
+$('#mapPlay').onclick = async () => {
+  if (M.playing){ M.playing=false; $('#mapPlay').textContent='▶ Play'; return; }
+  M.playing=true; $('#mapPlay').textContent='❚❚ Pause'; const sl=$('#mapYear');
+  for (let y=+sl.min; y<=+sl.max && M.playing; y++){ sl.value=y; $('#mapYearLbl').textContent=y; await applyYear(y); await new Promise(r=>setTimeout(r,650)); }
+  M.playing=false; $('#mapPlay').textContent='▶ Play';
+};
+$('#mapSearch').oninput = () => { if(!M.cy) return; const q=$('#mapSearch').value.toLowerCase(); M.cy.elements().removeClass('faded hl'); if(!q) return;
+  const hit = M.cy.nodes().filter(n => n.id().toLowerCase().includes(q)); if (!hit.length) return;
+  M.cy.elements().addClass('faded'); hit.closedNeighborhood().removeClass('faded').addClass('hl'); };
+$('#mapSearch').onkeydown = e => { if (e.key==='Enter' && M.cy){ const q=$('#mapSearch').value.toLowerCase(); const n=M.cy.nodes().filter(n=>n.id().toLowerCase().includes(q))[0]; if(n){ M.cy.animate({center:{eles:n}, zoom:1.6},{duration:350}); nodePanel(n.id()); } } };
+function sparkSVG(trend){
+  if (!trend.length) return ''; const ys=trend.map(t=>t[0]), mx=Math.max(...trend.map(t=>t[1])), y0=Math.min(...ys), y1=Math.max(...ys), W=360, H=60, n=y1-y0+1, bw=W/n;
+  const m=Object.fromEntries(trend); let bars='';
+  for(let y=y0;y<=y1;y++){ const v=m[y]||0, h=v/mx*(H-14); bars+=`<rect x="${(y-y0)*bw+1}" y="${H-12-h}" width="${Math.max(1,bw-2)}" height="${h}" rx="1.5" fill="var(--accent)"><title>${y}: ${v}</title></rect>`; }
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}"><g>${bars}</g><text x="0" y="${H}" font-size="10" fill="var(--mute)">${y0}</text><text x="${W}" y="${H}" font-size="10" fill="var(--mute)" text-anchor="end">${y1}</text></svg>`;
+}
+function findingsHTML(fs){
+  return fs.length ? fs.map(f => `<div class="find ${f.source==='llm'?'llm':''}">${esc(f.text)}<div class="meta">${f.year??''} · ${esc(shortAuthors(f.authors))} · <a href="#" data-open="${f.paper_id}">${esc((f.title||'').slice(0,70))}${(f.title||'').length>70?'…':''}</a>${f.has_pdf?` · <a href="#" data-pdf="${f.paper_id}">PDF${f.page?' p.'+f.page:''}</a>`:''}${f.source==='llm'?' · AI-extracted':''}</div></div>`).join('')
+    : '<p class="mute">No result sentences found for this. Link more PDFs (Settings → PDF folders) or tick “+ AI findings” and rebuild.</p>';
+}
+async function nodePanel(id){
+  const d = await api('/api/map/details?'+qs({a:id})); const n = M.full.nodes.find(x=>x.id===id) || {};
+  const trendWord = n.momentum>0.25 ? '<span style="color:#e03131">▲ rising</span>' : n.momentum<-0.25 ? '<span style="color:#1c7ed6">▼ established / slowing</span>' : 'steady';
+  $('#mapSide').innerHTML = `<div class="mute" style="font-size:12px">${esc(n.type||'')}</div><h3>${esc(id)}</h3>
+    <div class="kv"><span><b>${d.n_papers}</b>papers</span><span><b>${n.first_year??'–'}</b>first seen</span><span><b>${Math.round((n.recent_share||0)*100)}%</b>since ${M.full.recent_from}</span><span><b style="font-size:13px">${trendWord}</b>trend</span></div>
+    ${sparkSVG(d.trend)}
+    <div style="margin:10px 0 4px;font-weight:600;font-size:13px">Most studied with</div>${d.neighbours.map(([c,k])=>`<span class="nchip" data-edge="${esc(c)}" title="${k} papers together — click to see what connects them">${esc(c)} <span class="mute">${k}</span></span>`).join('')}
+    <div class="row" style="margin:12px 0 2px"><b style="font-size:13px">Findings</b><button class="btn sm" id="showPapers" style="margin-left:auto">Show ${Math.min(d.n_papers,40)} papers on map</button></div>
+    ${findingsHTML(d.findings)}`;
+  $$('#mapSide [data-edge]').forEach(c => c.onclick = () => edgePanel(id, c.dataset.edge));
+  $('#showPapers').onclick = () => expandPapers(id, d.papers.slice(0,40));
+  M.cy && M.cy.$id(id).select();
+}
+async function edgePanel(a,b){
+  const d = await api('/api/map/details?'+qs({a, b}));
+  $('#mapSide').innerHTML = `<div class="mute" style="font-size:12px">Connection</div><h3>${esc(a)} ↔ ${esc(b)}</h3>
+    <div class="kv"><span><b>${d.n_papers||0}</b>papers study both</span></div>${sparkSVG(d.trend||[])}
+    <div class="row" style="margin:6px 0"><span class="nchip" data-n="${esc(a)}">← ${esc(a)}</span><span class="nchip" data-n="${esc(b)}">${esc(b)} →</span></div>
+    <div style="font-weight:600;font-size:13px;margin-top:8px">What connects them</div>${findingsHTML(d.findings||[])}
+    <div style="font-weight:600;font-size:13px;margin-top:12px">Papers</div>${(d.papers||[]).map(p=>`<div style="font-size:13px;margin:5px 0"><a href="#" data-open="${p.id}">${esc(p.title)}</a> <span class="mute">${p.year??''}</span></div>`).join('')}`;
+  $$('#mapSide [data-n]').forEach(c => c.onclick = () => nodePanel(c.dataset.n));
+}
+function expandPapers(id, papers){
+  const c = M.cy.$id(id); if (!c.length) return; const p0 = c.position(); const R = 150 + papers.length*4;
+  M.cy.batch(() => papers.forEach((p,i) => {
+    const pid = 'paper:'+p.id; if (!M.cy.$id(pid).length) M.cy.add({data:{id:pid, pid:p.id, ntype:'Paper', year:p.year||0, label:(p.year?p.year+' · ':'')+p.title}, position:{x:p0.x+R*Math.cos(i/papers.length*2*Math.PI), y:p0.y+R*Math.sin(i/papers.length*2*Math.PI)}});
+    const eid = pid+'|'+id; if (!M.cy.$id(eid).length) M.cy.add({data:{id:eid, source:pid, target:id, w:1, papers:1, ptype:'paper'}});
+  }));
+  M.cy.animate({fit:{eles:c.closedNeighborhood('[ntype="Paper"]').union(c), padding:40}},{duration:400});
+  toast('Scroll to zoom in and read paper titles · click a paper to open it');
+}
+
 /* ---------- boot ---------- */
 (async () => {
   loadSaved(); await loadStats(); await loadTree();
   if (S.stats.needs_setup) showWizard();
-  const t = location.hash.slice(1); showTab(['overview','literature','mine','new','assistant','possibilities','gaps','radar','settings'].includes(t) ? t : (S.stats.papers ? 'literature' : 'settings'));
+  const t = location.hash.slice(1); showTab(['map','overview','literature','mine','new','assistant','possibilities','gaps','radar','settings'].includes(t) ? t : (S.stats.papers ? 'literature' : 'settings'));
 })();
 </script>
 </body>
