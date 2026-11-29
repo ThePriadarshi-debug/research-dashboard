@@ -10,7 +10,7 @@ DOI_RX = re.compile(r"\b(10\.\d{4,9}/[^\s\"<>]+)", re.I)
 MAX_PAGES = 60
 CHUNK = 1500
 
-STATE = {"running": False, "total": 0, "done": 0, "matched": 0, "skipped": 0, "added": 0,
+STATE = {"running": False, "total": 0, "done": 0, "matched": 0, "skipped": 0, "added": 0, "not_identified": 0,
          "unmatched": [], "errors": [], "current": "", "finished": None}
 _lock = threading.Lock()
 
@@ -75,6 +75,55 @@ def _match(path, pages, meta_title, by_doi, titles):
     return best
 
 
+def _title_in(work_title, text_norm):
+    t = _norm(work_title)
+    return len(t) >= 15 and (t[:60] in text_norm)
+
+
+def identify(pages, meta_title, path):
+    """Find the paper a PDF belongs to on OpenAlex. Returns a paper dict, or None if it can't be verified.
+
+    1. DOIs printed in the first pages are looked up; a hit is accepted only if the returned title
+       also appears in the PDF text (so a cited reference's DOI isn't mistaken for the paper's own).
+    2. Otherwise the likely title (first lines / file name) is searched, with the same check.
+    PDFs that can't be verified (drafts, slides, books without DOIs) are skipped, not added as junk."""
+    import time
+    from radar import _get, work_to_paper
+    head = " ".join(pages[:2])
+    text_norm = _norm(head[:15000]) + _norm(os.path.basename(path)) + _norm(meta_title)
+    tried = set()
+    for m in DOI_RX.finditer(head[:10000]):
+        d = clean_doi(m.group(1).rstrip(".,;)]}"))
+        if not d or d in tried or len(tried) >= 4:
+            continue
+        tried.add(d)
+        try:
+            res = _get({"filter": f"doi:{d}", "per-page": 1}).get("results", [])
+        except Exception:
+            res = []
+        time.sleep(0.12)
+        if res and _title_in(res[0].get("display_name") or "", text_norm):
+            return work_to_paper(res[0])
+    guesses = []
+    g = _guess_title(pages, meta_title)
+    if g:
+        guesses.append(g)
+    fname = os.path.splitext(os.path.basename(path))[0]
+    fname = re.sub(r"\s*\(\d+\)$", "", fname).replace("_", " ").replace("+", " ")
+    if len(fname) > 25 and " " in fname:
+        guesses.append(fname)
+    for q in guesses[:2]:
+        try:
+            res = _get({"search": q[:250], "per-page": 5}).get("results", [])
+        except Exception:
+            res = []
+        time.sleep(0.12)
+        for w in res:
+            if _title_in(w.get("display_name") or "", text_norm):
+                return work_to_paper(w)
+    return None
+
+
 def _store(con, pid, path, pages):
     con.execute("update papers set pdf_path=?, pdf_mtime=? where id=?", (path, os.path.getmtime(path), pid))
     con.execute("delete from chunks where paper_id=?", (pid,))
@@ -91,7 +140,7 @@ def _store(con, pid, path, pages):
 def scan(folders, add_unmatched=False):
     con = connect()
     try:
-        STATE.update(running=True, total=0, done=0, matched=0, skipped=0, added=0, unmatched=[], errors=[],
+        STATE.update(running=True, total=0, done=0, matched=0, skipped=0, added=0, not_identified=0, unmatched=[], errors=[],
                      current="Finding PDFs…", finished=None)
         files = find_pdfs(folders)
         STATE["total"] = len(files)
@@ -107,19 +156,17 @@ def scan(folders, add_unmatched=False):
                 pages, meta_title = read_pdf(path)
                 pid = _match(path, pages, meta_title, by_doi, titles)
                 if pid is None and add_unmatched:
-                    head = " ".join(pages[:2])
-                    m = DOI_RX.search(head)
-                    title = _guess_title(pages, meta_title) or os.path.splitext(os.path.basename(path))[0]
-                    abstract = ""
-                    am = re.search(r"abstract[:.\s]*(.{200,1800}?)(?:keywords|1\.\s*introduction|introduction)", head, re.I | re.S)
-                    if am:
-                        abstract = re.sub(r"\s+", " ", am.group(1)).strip()
-                    pid, ins = upsert_paper(con, {"title": title, "doi": m.group(1).rstrip(".,;)]}") if m else None,
-                                                  "abstract": abstract}, "pdf")
-                    if pid and ins:
-                        assign_theme(con, pid)
-                        STATE["added"] += 1
-                        titles.append((pid, _norm(title)[:200]))
+                    paper = identify(pages, meta_title, path)
+                    if paper:
+                        pid, ins = upsert_paper(con, paper, "pdf")
+                        if pid and ins:
+                            assign_theme(con, pid)
+                            STATE["added"] += 1
+                            titles.append((pid, _norm(paper["title"])[:200]))
+                            if paper.get("doi"):
+                                by_doi[clean_doi(paper["doi"])] = pid
+                    else:
+                        STATE["not_identified"] += 1
                 if pid is None:
                     STATE["unmatched"].append(path)
                     continue

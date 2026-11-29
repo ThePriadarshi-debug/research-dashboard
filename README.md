@@ -55,6 +55,7 @@ A short setup asks for your field, a sentence about your research focus, topics 
 
 | Tab | What it does |
 |---|---|
+| Map | Knowledge network of the field: organisms, metals, feedstocks, variables and methods as nodes, linked when studied together; colour shows rising vs established topics; click for findings, zoom to papers, time slider |
 | Overview | Papers per year, topics, methods, journals, reading progress |
 | Literature | Topic tree, search, filters, bulk edit, saved searches, export. Click a title to open its PDF; ⓘ shows details and notes |
 | My papers | Papers you wrote |
@@ -81,8 +82,12 @@ python app.py cites                          # refresh citation counts
 ## For developers
 
 Plain Python standard-library server, SQLite, scikit-learn, pypdf, and a single-page UI in `static/index.html`.
-`app.py` API · `core.py` database · `importers.py` · `themes.py` clustering · `radar.py` OpenAlex · `pdfs.py` · `insights.py` gaps, ideas and Assistant.
-The Windows and macOS apps are built by `.github/workflows/build.yml`: run it from the **Actions** tab, or push a tag such as `v1.0` to publish a release.
+`app.py` API · `core.py` database · `importers.py` · `themes.py` clustering · `radar.py` OpenAlex · `pdfs.py` · `insights.py` gaps, ideas and Assistant · `facts.py` knowledge map (vocabulary in `data/concepts.json`). Network drawing uses Cytoscape.js (MIT), bundled in `static/vendor`.
+The Windows and macOS apps are built by `.github/workflows/main.yml`: run it from the **Actions** tab, or push a tag such as `v1.0` to publish a release.
+
+## Author
+
+Built by **Pushpraj Priadarshi**, IIT Kharagpur.
 
 ## License
 

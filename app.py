@@ -4,7 +4,7 @@ import os, re, io, csv, sys, json, argparse, datetime, threading, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-import core, importers, themes, radar, insights, pdfs
+import core, importers, themes, radar, insights, pdfs, facts
 from core import connect, now, get_meta, set_meta, load_config, save_config
 
 STATIC = os.path.join(core.RES, "static")
@@ -186,6 +186,31 @@ def link_pdf(con, q, b, pid):
     pdfs._store(con, int(pid), path, pages)
     con.commit()
     return {"ok": True, "pages": len(pages)}
+
+
+@route("GET", "/api/map/graph")
+def map_graph(con, q, b):
+    types = [t for t in (q.get("types") or "").split(",") if t] or None
+    return facts.graph(con, q.get("ymin"), q.get("ymax"), int(q.get("min") or 2), int(q.get("max") or 120),
+                       types, q.get("theme") or None)
+
+
+@route("GET", "/api/map/details")
+def map_details(con, q, b):
+    return facts.details(con, q.get("a", ""), q.get("b") or None)
+
+
+@route("GET", "/api/map/status")
+def map_status(con, q, b):
+    s = dict(facts.STATE)
+    s["built"] = get_meta(con, "map_built")
+    s["llm"] = insights.llm_status()["ready"]
+    return s
+
+
+@route("POST", "/api/map/build")
+def map_build(con, q, b):
+    return {"started": facts.start(bool(b.get("llm")))}
 
 
 @route("GET", "/api/overview")
@@ -500,7 +525,7 @@ class Handler(BaseHTTPRequestHandler):
             full = os.path.normpath(os.path.join(STATIC, path))
             if full.startswith(STATIC) and os.path.isfile(full):
                 ctype = {"html": "text/html", "js": "application/javascript", "css": "text/css",
-                         "svg": "image/svg+xml"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
+                         "svg": "image/svg+xml", "txt": "text/plain"}.get(full.rsplit(".", 1)[-1], "application/octet-stream")
                 return self._send(200, ctype + "; charset=utf-8", open(full, "rb").read())
             return self._send(404, "text/plain", "not found")
         q = {k: v[0] for k, v in parse_qs(u.query).items()}
